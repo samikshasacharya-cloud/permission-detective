@@ -101,26 +101,6 @@ Notes for Firefox:
 - **Check cookies** asks for cookie access separately, just like in Chrome.
 - The popup, verdicts, tracker scan and cookie flow are the same in both browsers. Firefox 162 supports all four permission queries; older Firefox versions may show Camera/Microphone as **Unsupported**, which is handled gracefully.
 
-## 6. Testing
-
-Run these commands from the project folder:
-
-```bash
-# Logic tests (no extra packages)
-node --test tests/rules.test.js tests/trackers.test.js
-
-# Chromium browser tests (needs Playwright + openssl)
-python tests/browser_smoke.py
-
-# Real Firefox tests (needs Firefox + selenium)
-python tests/firefox_smoke.py
-
-# Firefox add-on manifest lint (optional)
-npx web-ext lint --source-dir . --ignore-files "tests/**" "screenshots/**" "README.md" "SUBMISSION.md"
-```
-
-The browser tests use live OpenPhish and RDAP services for the reputation checks. If a service is briefly unavailable, those specific checks note a skip and the rest still run.
-
 ## 7. Important Note
 
 - The cookie check asks for permission before reading cookie information.
