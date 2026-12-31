@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Permission Detective</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+  <!-- Inline icon sprite. Used as: <svg class="icon"><use href="#icon-name"></use></svg> -->
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-location" viewBox="0 0 24 24">
+      <path d="M12 21s7-5.3 7-11a7 7 0 1 0-14 0c0 5.7 7 11 7 11Z"/>
+      <circle cx="12" cy="10" r="2.5"/>
+    </symbol>
+    <symbol id="icon-camera" viewBox="0 0 24 24">
+      <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/>
+      <circle cx="12" cy="13" r="3.5"/>
+    </symbol>
+    <symbol id="icon-microphone" viewBox="0 0 24 24">
+      <rect x="9" y="3" width="6" height="11" rx="3"/>
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/>
+    </symbol>
+    <symbol id="icon-notifications" viewBox="0 0 24 24">
+      <path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/>
+      <path d="M10 20a2.2 2.2 0 0 0 4 0"/>
+    </symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="6.5"/>
+      <path d="m16 16 4.5 4.5"/>
+    </symbol>
+    <symbol id="icon-trackers" viewBox="0 0 24 24">
+      <circle cx="12" cy="5" r="2.2"/>
+      <circle cx="5" cy="18" r="2.2"/>
+      <circle cx="19" cy="18" r="2.2"/>
+      <path d="M10.6 6.9 6.4 16M13.4 6.9l4.2 9.1M7.2 18h9.6"/>
+    </symbol>
+    <symbol id="icon-cookie" viewBox="0 0 24 24">
+      <path d="M20.5 12.2A8.5 8.5 0 1 1 11.8 3.5a1 1 0 0 0 1.2 1.2 3 3 0 0 0 3.4 3.4 1 1 0 0 0 1.2 1.2 8.4 8.4 0 0 1 2.9 2.9Z"/>
+      <path d="M8.3 10h.01M11.3 14.8h.01M15.2 12.2h.01"/>
+    </symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24">
+      <path d="M12 3 19.5 6v5.6c0 4.7-3.2 8-7.5 9.4-4.3-1.4-7.5-4.7-7.5-9.4V6L12 3Z"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="m5 12.5 4.2 4.2L19 7"/>
+    </symbol>
+    <symbol id="icon-question" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M9.6 9.3a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.2.9-1.2 1.8M12 17h.01"/>
+    </symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24">
+      <path d="M12 3.5 21 20H3L12 3.5Z"/>
+      <path d="M12 9.5v5M12 17.2h.01"/>
+    </symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 11v5M12 7.8h.01"/>
+    </symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24">
+      <rect x="5" y="10.5" width="14" height="10" rx="2"/>
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/>
+    </symbol>
+  </svg>
+
+  <div class="app">
+
+    <header class="top">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64" class="logo-svg">
+          <defs>
+            <linearGradient id="logoShield" x1="10" y1="6" x2="54" y2="60" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#38bdf8"/>
+              <stop offset="0.55" stop-color="#6366f1"/>
+              <stop offset="1" stop-color="#a855f7"/>
+            </linearGradient>
+            <linearGradient id="logoGlass" x1="20" y1="18" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#ffffff"/>
+              <stop offset="1" stop-color="#a5f3fc"/>
+            </linearGradient>
+          </defs>
+          <path d="M32 5.5 53 13v16.2c0 12.6-8.2 22.1-21 27.3C19.2 51.3 11 41.8 11 29.2V13L32 5.5Z" fill="url(#logoShield)" stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>
+          <circle cx="28.5" cy="28" r="10" fill="rgba(7,12,26,.28)" stroke="url(#logoGlass)" stroke-width="3.6"/>
+          <path d="m36.2 35.8 9.8 9.8" stroke="url(#logoGlass)" stroke-width="4.6" stroke-linecap="round"/>
+          <path d="M24.2 26.2a5 5 0 0 1 5-3.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".9"/>
+          <circle cx="47" cy="15.5" r="2.2" fill="#67e8f9"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Permission <span>Detective</span></h1>
+        <p class="subtitle">See what a site can ask for — and who else is on the page.</p>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Permission Detective sections">
+      <button type="button" class="tab is-active" id="tab-scan" role="tab" aria-selected="true" aria-controls="panel-scan" tabindex="0" data-tab="scan">
+        <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+        Permissions
+      </button>
+      <button type="button" class="tab" id="tab-trackers" role="tab" aria-selected="false" aria-controls="panel-trackers" tabindex="-1" data-tab="trackers">
+        <svg class="icon" aria-hidden="true"><use href="#icon-trackers"></use></svg>
+        Trackers
+      </button>
+    </nav>
+
+    <main>
+      <!-- ============================ PERMISSIONS ============================ -->
+      <section class="panel" id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
+
+        <section class="site-card">
+          <div class="site-head">
+            <div class="site-icon" aria-hidden="true">
+              <svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg>
+            </div>
+            <div class="site-text">
+              <strong class="domain" id="site-domain">Looking for the page…</strong>
+              <span class="site-sub" id="site-sub">Reading the active tab</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="site-category">Site type</label>
+            <div class="select-wrap">
+              <select id="site-category"></select>
+              <svg class="icon select-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="scan-button">
+            <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+            <span id="scan-button-label">Check permissions</span>
+            <span class="spinner" id="scan-spinner" hidden aria-hidden="true"></span>
+          </button>
+
+          <p class="note">Read-only — never grants access or triggers a prompt.</p>
+
+          <div class="alert" id="scan-error" role="alert" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
+            <span id="scan-error-text"></span>
+          </div>
+        </section>
+
+        <p class="empty" id="scan-empty">Choose the site type, then run a check.</p>
+
+        <section class="report" id="scan-report" aria-live="polite" hidden>
+          <div class="report-head">
+            <h2>Permissions</h2>
+            <span class="chip" id="scan-category-chip"></span>
+          </div>
+
+          <div class="card-list" id="scan-permission-list"></div>
+
+          <div class="summary-grid" id="scan-summary"></div>
+
+          <div class="take">
+            <h3>Detective's take</h3>
+            <p id="scan-assessment"></p>
+          </div>
+
+          <p class="footnote">Guidance only. A status shows Chrome's current setting, not whether the site requested or used the permission.</p>
+        </section>
+      </section>
+
+      <!-- ============================ TRACKERS ============================ -->
+      <section class="panel" id="panel-trackers" role="tabpanel" aria-labelledby="tab-trackers" hidden>
+
+        <section class="site-card">
+          <div class="site-head">
+            <div class="site-icon site-icon-alt" aria-hidden="true">
+              <svg class="icon" aria-hidden="true"><use href="#icon-trackers"></use></svg>
+            </div>
+            <div class="site-text">
+              <strong class="domain" id="tracker-domain">Looking for the page…</strong>
+              <span class="site-sub" id="tracker-sub">Reading the active tab</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="tracker-scan-button">
+            <svg class="icon" aria-hidden="true"><use href="#icon-trackers"></use></svg>
+            <span id="tracker-scan-label">Scan third-party domains</span>
+            <span class="spinner" id="tracker-spinner" hidden aria-hidden="true"></span>
+          </button>
+
+          <p class="note">Loaded domains only. Reputation via OpenPhish + RDAP.</p>
+
+          <div class="alert" id="tracker-error" role="alert" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
+            <span id="tracker-error-text"></span>
+          </div>
+        </section>
+
+        <p class="empty" id="tracker-empty">Scan to see third-party domains, cookies and domain reputation.</p>
+
+        <section class="report" id="tracker-report" aria-live="polite" hidden>
+          <div class="report-head">
+            <h2>Trackers</h2>
+            <span class="chip" id="tracker-chip"></span>
+          </div>
+
+          <div class="reputation-card" id="reputation-card" data-state="loading">
+            <div class="reputation-top">
+              <span class="label">Domain reputation</span>
+              <span class="reputation-badge" id="reputation-badge">Checking…</span>
+            </div>
+            <strong class="reputation-domain" id="reputation-domain"></strong>
+            <p class="reputation-summary" id="reputation-summary"></p>
+            <p class="reputation-meta" id="reputation-meta"></p>
+          </div>
+
+          <h3 class="section-title">Third-party domains</h3>
+          <div class="card-list" id="tracker-domain-list"></div>
+          <p class="zero" id="tracker-zero" hidden>No third-party domains were visible. Blocked or background requests can still be missed.</p>
+
+          <div class="cookie-panel" id="cookie-panel">
+            <div class="cookie-row">
+              <div class="cookie-text">
+                <strong>Cookies</strong>
+                <p id="cookie-summary-text">Not checked.</p>
+              </div>
+              <button type="button" class="btn btn-secondary" id="cookie-button">
+                <svg class="icon" aria-hidden="true"><use href="#icon-cookie"></use></svg>
+                <span id="cookie-button-label">Check cookies</span>
+                <span class="spinner spinner-light" id="cookie-spinner" hidden aria-hidden="true"></span>
+              </button>
+            </div>
+            <p class="cookie-note" id="cookie-note">Names and counts only. Cookie values are discarded.</p>
+          </div>
+
+          <div class="summary-grid cols-3" id="tracker-summary"></div>
+
+          <div class="take">
+            <h3>Detective's take</h3>
+            <p id="tracker-assessment"></p>
+          </div>
+
+          <p class="footnote">Not proof of tracking or safety. Blocked requests, blocked cookies and server-side tracking can be missed.</p>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <svg class="icon icon-xs" aria-hidden="true"><use href="#icon-lock"></use></svg>
+      Reports stay in this popup. Nothing is saved.
+    </footer>
+  </div>
+
+  <!-- ============================ PERMISSION DETAILS DIALOG ============================ -->
+  <div class="modal-overlay" id="detail-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" aria-describedby="detail-tagline">
+      <div class="modal-top">
+        <div class="modal-title-wrap">
+          <div class="modal-icon" id="detail-icon" aria-hidden="true"></div>
+          <div>
+            <h2 id="detail-title"></h2>
+            <p id="detail-tagline"></p>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="detail-close" aria-label="Close permission details">
+          <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+        </button>
+      </div>
+
+      <div class="modal-badges" id="detail-badges"></div>
+
+      <div class="modal-body">
+        <section class="detail-section">
+          <h3>What it allows</h3>
+          <p id="detail-allows"></p>
+        </section>
+        <section class="detail-section">
+          <h3>Why a website might need it</h3>
+          <p id="detail-why"></p>
+        </section>
+        <section class="detail-section">
+          <h3>Before you grant it</h3>
+          <ul id="detail-consider"></ul>
+        </section>
+        <section class="detail-section verdict-section">
+          <h3>Why this verdict?</h3>
+          <p id="detail-verdict-reason"></p>
+          <p class="detail-disclaimer" id="detail-verdict-disclaimer"></p>
+        </section>
+        <p class="detail-footnote">
+          <svg class="icon icon-xs" aria-hidden="true"><use href="#icon-info"></use></svg>
+          <span id="detail-status-note"></span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="rules.js"></script>
+  <script src="trackers.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
