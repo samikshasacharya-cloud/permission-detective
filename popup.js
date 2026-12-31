@@ -26,6 +26,11 @@
     return;
   }
 
+  // Firefox provides the promise-based "browser" namespace. Chrome provides
+  // "chrome", whose MV3 APIs also return promises. Using one variable means
+  // the rest of this file works unchanged in both browsers.
+  var api = (typeof browser !== "undefined" && browser) || (typeof chrome !== "undefined" && chrome) || null;
+
   var SVG_NS = "http://www.w3.org/2000/svg";
 
   // Element references, grouped by the part of the popup they belong to.
@@ -273,7 +278,7 @@
     if (!tab.url) {
       return blockedInfo(
         "Page address unavailable",
-        "Chrome did not share this tab's address",
+        "The browser did not share this tab's address",
         "Could not read this tab's address. Open a normal http:// or https:// website, click the extension icon and try again."
       );
     }
@@ -291,7 +296,7 @@
       var host = url.hostname || "Unknown website";
 
       if (isChromeWebStore(host, url.pathname)) {
-        return blockedInfo(host, "Chrome Web Store — blocked", "Chrome blocks extensions from inspecting the Chrome Web Store. Open a normal website and try again.");
+        return blockedInfo(host, "Chrome Web Store — blocked", "Browsers block extensions from inspecting the Chrome Web Store. Open a normal website and try again.");
       }
 
       if (protocol === "https:") {
@@ -313,7 +318,7 @@
     return blockedInfo(
       "Restricted page",
       "Cannot scan this page",
-      "Chrome does not allow extensions to inspect browser pages like this one. Open a normal http:// or https:// website and try again."
+      "Browsers do not allow extensions to inspect browser pages like this one. Open a normal http:// or https:// website and try again."
     );
   }
 
@@ -338,11 +343,11 @@
     var tab = null;
 
     try {
-      if (typeof chrome === "undefined" || !chrome.tabs || typeof chrome.tabs.query !== "function") {
+      if (!api || !api.tabs || typeof api.tabs.query !== "function") {
         throw new Error("Tabs API is not available");
       }
       // activeTab lets us read the active tab's URL after the toolbar click.
-      var tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      var tabs = await api.tabs.query({ active: true, currentWindow: true });
       tab = tabs && tabs.length > 0 ? tabs[0] : null;
     } catch (error) {
       tab = null;
@@ -367,8 +372,8 @@
       showAlert(errorBox, errorText, "No active tab was found. Reopen the website and try again.");
       return null;
     }
-    if (typeof chrome === "undefined" || !chrome.scripting || typeof chrome.scripting.executeScript !== "function") {
-      showAlert(errorBox, errorText, "This browser does not support chrome.scripting, so the " + scanName + " scan is unavailable.");
+    if (!api || !api.scripting || typeof api.scripting.executeScript !== "function") {
+      showAlert(errorBox, errorText, "This browser does not support the scripting API, so the " + scanName + " scan is unavailable.");
       return null;
     }
     return state.activeTab.id;
@@ -382,13 +387,13 @@
       return "The page returned an unexpected result. Reload the page and try again.";
     }
     if (lower.indexOf("gallery") !== -1 || lower.indexOf("webstore") !== -1 || lower.indexOf("web store") !== -1) {
-      return "Chrome blocks extensions from inspecting the Chrome Web Store. Open a normal website and try again.";
+      return "Browsers block extensions from inspecting the Chrome Web Store. Open a normal website and try again.";
     }
     if (lower.indexOf("no tab") !== -1 || lower.indexOf("tab was closed") !== -1 || lower.indexOf("cannot be found") !== -1) {
       return "That tab is no longer available. Reopen the website and try again.";
     }
     if (lower.indexOf("cannot access") !== -1 || lower.indexOf("permission") !== -1 || lower.indexOf("host") !== -1) {
-      return "Chrome blocked access to this page. Browser pages and the Chrome Web Store cannot be inspected. For local files, enable “Allow access to file URLs” in the extension's Details.";
+      return "The browser blocked access to this page. Browser pages and the Chrome Web Store cannot be inspected. For local files, enable “Allow access to file URLs” in the extension's Details.";
     }
     return "The check could not be completed. Reload the page and try again.";
   }
@@ -477,7 +482,7 @@
     setButtonBusy(els.scanButton, els.scanSpinner, els.scanButtonLabel, true, "Checking…", "Check permissions");
 
     try {
-      var results = await chrome.scripting.executeScript({
+      var results = await api.scripting.executeScript({
         target: { tabId: tabId },
         func: readPagePermissions
       });
@@ -582,20 +587,32 @@
   }
 
   function sendRuntimeMessage(message) {
-    return new Promise(function (resolve, reject) {
-      if (typeof chrome === "undefined" || !chrome.runtime || typeof chrome.runtime.sendMessage !== "function") {
-        reject(new Error("Runtime messaging is not available"));
-        return;
-      }
-      chrome.runtime.sendMessage(message, function (response) {
-        var lastError = chrome.runtime.lastError;
-        if (lastError) {
-          reject(new Error(lastError.message || "Message failed"));
-        } else {
-          resolve(response);
-        }
+    if (!api || !api.runtime || typeof api.runtime.sendMessage !== "function") {
+      return Promise.reject(new Error("Runtime messaging is not available"));
+    }
+    // Both browser.runtime.sendMessage (Firefox) and chrome.runtime.sendMessage
+    // (Chrome MV3) return a Promise when no callback is passed.
+    return api.runtime.sendMessage(message);
+  }
+
+  /*
+   * Chrome grants the two reputation hosts at install (they are required host
+   * permissions), so this resolves without a prompt. Firefox MV3 treats host
+   * permissions as user-granted, so this asks once when a tracker scan starts.
+   * If the user declines, the scan still runs and reputation shows a limited
+   * or unavailable result instead of breaking.
+   */
+  async function ensureReputationAccess() {
+    if (!api || !api.permissions || typeof api.permissions.request !== "function") {
+      return false;
+    }
+    try {
+      return await api.permissions.request({
+        origins: ["https://openphish.com/*", "https://rdap.org/*"]
       });
-    });
+    } catch (error) {
+      return false;
+    }
   }
 
   async function loadReputation(domain, requestId) {
@@ -709,7 +726,7 @@
 
     els.cookieSummaryText.className = "";
     if (checking) {
-      els.cookieSummaryText.textContent = "Waiting for Chrome…";
+      els.cookieSummaryText.textContent = "Waiting for the browser…";
     } else if (state.cookieNotice) {
       els.cookieSummaryText.className = "is-warn";
       els.cookieSummaryText.textContent = state.cookieNotice;
@@ -787,6 +804,10 @@
     state.reputationRequestId += 1;
     var requestId = state.reputationRequestId;
 
+    // Keep this before other awaits: Firefox needs the click gesture to show
+    // its host-permission prompt. Chrome resolves immediately.
+    await ensureReputationAccess();
+
     var tabId = await getInspectableTabId(els.trackerError, els.trackerErrorText, "tracker");
     if (tabId === null) {
       return;
@@ -802,7 +823,7 @@
     setButtonBusy(els.trackerScanButton, els.trackerSpinner, els.trackerScanLabel, true, "Scanning…", "Scan third-party domains");
 
     try {
-      var results = await chrome.scripting.executeScript({
+      var results = await api.scripting.executeScript({
         target: { tabId: tabId },
         func: readPageTrackers
       });
@@ -852,7 +873,7 @@
 
     for (var i = 0; i < urls.length; i++) {
       try {
-        var cookies = await chrome.cookies.getAll({ url: urls[i] });
+        var cookies = await api.cookies.getAll({ url: urls[i] });
         (cookies || []).forEach(function (cookie) {
           var name = String(cookie && cookie.name ? cookie.name : "").slice(0, 80);
           var key = name + "|" + String(cookie && cookie.domain ? cookie.domain : "");
@@ -882,11 +903,11 @@
     // Ask for permission FIRST: Chrome only shows the prompt during the click.
     var granted = false;
     var requestFailed = false;
-    if (typeof chrome === "undefined" || !chrome.permissions || typeof chrome.permissions.request !== "function" || origins.length === 0) {
+    if (!api || !api.permissions || typeof api.permissions.request !== "function" || origins.length === 0) {
       requestFailed = true;
     } else {
       try {
-        granted = await chrome.permissions.request({ permissions: ["cookies"], origins: origins });
+        granted = await api.permissions.request({ permissions: ["cookies"], origins: origins });
       } catch (error) {
         requestFailed = true;
       }
@@ -896,14 +917,14 @@
       state.cookieChecking = false;
       resetCookieState(
         requestFailed
-          ? "Chrome could not request cookie access, so no cookies were read."
+          ? "The browser could not request cookie access, so no cookies were read."
           : "Permission was not granted, so no cookies were read."
       );
       renderTrackerReport();
       return;
     }
 
-    if (typeof chrome.cookies === "undefined" || !chrome.cookies || typeof chrome.cookies.getAll !== "function") {
+    if (!api.cookies || typeof api.cookies.getAll !== "function") {
       state.cookieChecking = false;
       resetCookieState("This browser did not expose the cookies API, so no cookies were read.");
       renderTrackerReport();
@@ -974,7 +995,7 @@
     els.detailVerdictDisclaimer.textContent = explanation.disclaimer;
     els.detailStatusNote.textContent = hasState
       ? rules.STATUS_META[context.state].description +
-        " A status shows Chrome's current setting for this site. It does not show whether the site has asked for or used the permission."
+        " A status shows the browser's current setting for this site. It does not show whether the site has asked for or used the permission."
       : "No browser permission state was available for this permission.";
 
     els.detailModal.hidden = false;

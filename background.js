@@ -22,11 +22,17 @@
  */
 "use strict";
 
-// tracker.js is a normal script that exports the global TrackerDetective.
-// importScripts keeps the domain-grouping logic in one place.
-importScripts("trackers.js");
+// Cross-browser API namespace:
+//   Chrome  -> background.service_worker loads only this file, so we use
+//              importScripts("trackers.js").
+//   Firefox -> manifest background.scripts loads trackers.js first, so the
+//              global already exists and importScripts is not available.
+if (typeof TrackerDetective === "undefined" && typeof importScripts === "function") {
+  importScripts("trackers.js");
+}
 
-var TrackerRules = self.TrackerDetective;
+var TrackerRules = globalThis.TrackerDetective;
+var api = (typeof browser !== "undefined" && browser) || (typeof chrome !== "undefined" && chrome) || null;
 
 var OPENPHISH_FEED_URL = "https://openphish.com/feed.txt";
 var RDAP_ENDPOINT = "https://rdap.org/domain/";
@@ -225,8 +231,9 @@ function checkReputation(message) {
   });
 }
 
-// Popup -> worker messages.
-chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+// Popup -> worker messages. The sendResponse + "return true" pattern works in
+// both Chrome service workers and Firefox event pages.
+api.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (!message || message.type !== "PD_CHECK_REPUTATION") {
     return false;
   }

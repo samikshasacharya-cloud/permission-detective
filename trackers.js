@@ -520,7 +520,7 @@
           " first-party). Counts do not prove tracking."
       );
     } else {
-      parts.push("No third-party cookies were found; Chrome's cookie blocking means this is not conclusive.");
+      parts.push("No third-party cookies were found; your browser's cookie blocking means this is not conclusive.");
     }
 
     parts.push("These are observations from one scan, not proof of tracking.");

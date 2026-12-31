@@ -40,12 +40,12 @@
       icon: "location",
       tagline: "Where your device is",
       allows:
-        "Lets the website ask Chrome for your device's approximate location. Depending on your device, that estimate can come from GPS, Wi-Fi networks, mobile networks or Bluetooth beacons.",
+        "Lets the website ask your browser for your device's approximate location. Depending on your device, that estimate can come from GPS, Wi-Fi networks, mobile networks or Bluetooth beacons.",
       why:
         "Maps and directions need it to show where you are. Weather sites, nearby-search features and fitness trackers may also use it to give local results.",
       consider: [
         "Grant it only while you are using something that clearly needs your location.",
-        "If Chrome offers \"Allow this time\", choose that for one-off tasks such as checking a map.",
+        "If your browser offers \"Allow this time\", choose that for one-off tasks such as checking a map.",
         "Websites can still estimate a rough area from your IP address without this permission.",
         "Your location can reveal where you live, work or study when combined with other information."
       ]
@@ -56,7 +56,7 @@
       icon: "camera",
       tagline: "What your camera sees",
       allows:
-        "Lets the website ask Chrome to open your camera and show what it sees. It could be used for a live video call, taking a photo or scanning a QR code.",
+        "Lets the website ask your browser to open your camera and show what it sees. It could be used for a live video call, taking a photo or scanning a QR code.",
       why:
         "Video meetings need it. Social apps use it for photos and video, and some shopping or utility sites use it to scan barcodes or QR codes.",
       consider: [
@@ -72,14 +72,14 @@
       icon: "microphone",
       tagline: "Sound around your device",
       allows:
-        "Lets the website ask Chrome to record sound from your device's microphone. This includes your voice and any background noise.",
+        "Lets the website ask your browser to record sound from your device's microphone. This includes your voice and any background noise.",
       why:
         "Calls, voice messages, voice search and some games use it. It lets you speak in a meeting without typing.",
       consider: [
         "Grant it only when you are ready to speak or record.",
         "Calls and voice chat can capture conversations happening near you, not only your voice.",
         "Mute yourself when you are not speaking in a call.",
-        "Look for Chrome's microphone indicator in the tab or address bar to see when it is in use."
+        "Look for the microphone indicator in the tab or address bar to see when it is in use."
       ]
     },
     notifications: {
@@ -88,13 +88,13 @@
       icon: "notifications",
       tagline: "Alerts outside the tab",
       allows:
-        "Lets the website send pop-up alerts to your computer through Chrome, even when its tab is in the background or closed.",
+        "Lets the website send pop-up alerts to your computer through your browser, even when its tab is in the background or closed.",
       why:
         "Messaging, email, calendars and some news or shopping sites use alerts for new messages, reminders, order updates or breaking news.",
       consider: [
         "Allow alerts only for sites you really want interrupting you.",
         "Notifications can imitate system warnings or urgent security messages, so do not trust them just because they pop up.",
-        "You can change or remove this permission later in Chrome's site settings.",
+        "You can change or remove this permission later in your browser's site settings.",
         "A site does not need notifications to work. Declining usually only means you will not get alerts."
       ]
     }
@@ -107,17 +107,17 @@
   var STATUS_META = {
     granted: {
       label: "Granted",
-      description: "Chrome currently allows this site to use this permission."
+      description: "Your browser currently allows this site to use this permission."
     },
     denied: {
       label: "Denied",
       description:
-        "Chrome currently blocks this site from using this permission. The site cannot ask again unless you change the setting."
+        "Your browser currently blocks this site from using this permission. The site cannot ask again unless you change the setting."
     },
     prompt: {
       label: "Not decided yet",
       description:
-        "Chrome has no saved allow or deny decision for this site. It should ask you before the permission is used."
+        "Your browser has no saved allow or deny decision for this site. It should ask you before the permission is used."
     },
     unsupported: {
       label: "Unsupported",
@@ -435,7 +435,7 @@
 
     if (summary.checkable === 0) {
       return (
-        "Chrome did not report a permission state for any of the four checks on this page. " +
+        "The browser did not report a permission state for any of the four checks on this page. " +
         "This can happen in some browsers or restricted pages."
       );
     }
@@ -486,18 +486,18 @@
       parts.push(
         summary.granted +
           (summary.granted === 1 ? " permission is" : " permissions are") +
-          " currently granted. Being granted only means Chrome allows it, not that the site uses it responsibly."
+          " currently granted. Being granted only means the browser allows it, not that the site uses it responsibly."
       );
     } else {
       parts.push(
-        "None of these permissions is currently granted, so Chrome should ask before a site can use one."
+        "None of these permissions is currently granted, so the browser should ask before a site can use one."
       );
     }
 
     var notChecked = summary.unsupported + summary.unavailable;
     if (notChecked > 0) {
       parts.push(
-        "Chrome did not provide a usable state for " +
+        "The browser did not provide a usable state for " +
           notChecked +
           (notChecked === 1 ? " permission" : " permissions") +
           ", so " +

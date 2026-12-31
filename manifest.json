@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Permission Detective",
-  "version": "2.3.0",
-  "description": "Inspect a site's permission states, third-party domains and cookies, and check domain reputation.",
+  "version": "2.4.0",
+  "description": "Inspect a site's permission states, third-party domains and cookies, and check domain reputation. Works in Chrome and Firefox.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -19,7 +19,11 @@
     }
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": [
+      "trackers.js",
+      "background.js"
+    ]
   },
   "permissions": [
     "activeTab",
@@ -34,5 +38,19 @@
   ],
   "optional_host_permissions": [
     "*://*/*"
-  ]
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "permission-detective@example.org",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "browsingActivity"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  }
 }
